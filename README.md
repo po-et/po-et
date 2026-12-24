@@ -3,19 +3,31 @@
 <img src="./assets/banner.svg" width="100%" alt="po-et — agent infrastructure and developer tools"/>
 
 <p><strong>Backend engineer working on MCP, agent tooling and RAG.</strong></p>
-<p>I fix the small failures that make AI tools unreliable: authentication, pagination, streaming and resource cleanup.</p>
-<p>专注 AI 工具与 Agent 基础设施，做能复现、能验证的修复。</p>
+<p>I trace failures in agent tools, model evaluations and retrieval pipelines, then turn them into regression tests.</p>
+<p>我用可复现的案例，记录 Agent 工具调用、评测和检索中容易漏掉的错误。</p>
 
 <p>
-  <a href="https://github.com/pulls?q=is%3Apr+author%3Apo-et+is%3Amerged"><img src="https://img.shields.io/badge/Merged-upstream-22d3ee?style=flat-square" alt="Merged upstream pull requests"/></a>
-  <a href="https://github.com/pulls?q=is%3Apr+author%3Apo-et+is%3Aopen"><img src="https://img.shields.io/badge/Current-pull_requests-a78bfa?style=flat-square" alt="Current open pull requests"/></a>
+  <a href="https://github.com/pulls?q=is%3Apr+author%3Apo-et+is%3Amerged+-user%3Apo-et"><img src="https://img.shields.io/badge/Merged-upstream-22d3ee?style=flat-square" alt="Merged upstream pull requests"/></a>
+  <a href="https://github.com/pulls?q=is%3Apr+author%3Apo-et+is%3Aopen+-user%3Apo-et"><img src="https://img.shields.io/badge/Current-pull_requests-a78bfa?style=flat-square" alt="Current open pull requests"/></a>
 </p>
 
 </div>
 
-## Selected merged contributions
+## Reproduce a real evaluation failure
 
-A few fixes accepted upstream in [MCP Go](https://github.com/mark3labs/mcp-go), [LanceDB](https://github.com/lancedb/lancedb) and [WeKnora](https://github.com/Tencent/WeKnora):
+[**Why did a score of 0.750 fail a 0.75 threshold?**](https://github.com/po-et/po-et/blob/main/notes/tool-call-f1.md) Two recorded tool lists each matched three names. The evaluator displayed identical scores and gave them opposite verdicts. [Replay both cases](https://github.com/po-et/po-et/blob/main/notes/tool-call-f1.json) with Promptfoo’s echo provider. No API key or model call needed.
+
+## Fixes in released versions
+
+| What changed for users | Upstream fix | Release |
+| --- | --- | --- |
+| The tool selection check now accepts three matches out of five calls and three expected tools at a 0.75 threshold. | [Promptfoo #13188](https://github.com/promptfoo/promptfoo/pull/13188) | [0.128.0](https://github.com/promptfoo/promptfoo/releases/tag/0.128.0) |
+| A failed answer stream keeps its partial text and signals the failure to the calling MCP client. | [WeKnora #5382](https://github.com/Tencent/WeKnora/pull/5382) | [v0.9.1](https://github.com/Tencent/WeKnora/releases/tag/v0.9.1) |
+| Tool schemas preserve large integers when decoded, including numbers inside legacy definitions. | [mcp-go #1008](https://github.com/mark3labs/mcp-go/pull/1008) | [v1.6.0](https://github.com/mark3labs/mcp-go/releases/tag/v1.6.0) |
+| `mo purge --paths` opens the editor with its arguments, including `EDITOR="code --wait"`. | [Mole #1940](https://github.com/tw93/Mole/pull/1940) | [V1.70.0](https://github.com/tw93/Mole/releases/tag/V1.70.0) |
+
+<details>
+<summary>Earlier work on retrieval, embeddings and MCP clients</summary>
 
 | Problem | Change | Pull request |
 | --- | --- | --- |
@@ -26,7 +38,7 @@ A few fixes accepted upstream in [MCP Go](https://github.com/mark3labs/mcp-go), 
 | Resources with the same name could be missed during pagination. | Handle the cursor tie-break and legacy name-only cursors. | [#991](https://github.com/mark3labs/mcp-go/pull/991) · merged Oct 13, 2026 |
 | A recognized modern discovery response could still fall back to the legacy handshake. | Avoid legacy initialization after modern discovery. | [#997](https://github.com/mark3labs/mcp-go/pull/997) · merged Oct 13, 2026 |
 
-[All merged PRs](https://github.com/pulls?q=is%3Apr+author%3Apo-et+is%3Amerged) · [Open PRs](https://github.com/pulls?q=is%3Apr+author%3Apo-et+is%3Aopen)
+</details>
 
 ## Tools I build
 

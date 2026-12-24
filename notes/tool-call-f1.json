@@ -1,0 +1,45 @@
+{
+  "prompts": [
+    "{{recording}}"
+  ],
+  "providers": [
+    "echo"
+  ],
+  "tests": [
+    {
+      "vars": {
+        "label": "extra",
+        "recording": "{\"tool_calls\":[{\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"find_flights\",\"arguments\":\"{}\"}},{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{}\"}},{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"book_hotel\",\"arguments\":\"{}\"}},{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"get_currency\",\"arguments\":\"{}\"}},{\"id\":\"call_4\",\"type\":\"function\",\"function\":{\"name\":\"find_taxi\",\"arguments\":\"{}\"}}]}"
+      },
+      "assert": [
+        {
+          "type": "tool-call-f1",
+          "value": [
+            "find_flights",
+            "get_weather",
+            "book_hotel"
+          ],
+          "threshold": 0.75
+        }
+      ]
+    },
+    {
+      "vars": {
+        "label": "balanced",
+        "recording": "{\"tool_calls\":[{\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"find_flights\",\"arguments\":\"{}\"}},{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"get_weather\",\"arguments\":\"{}\"}},{\"id\":\"call_2\",\"type\":\"function\",\"function\":{\"name\":\"book_hotel\",\"arguments\":\"{}\"}},{\"id\":\"call_3\",\"type\":\"function\",\"function\":{\"name\":\"get_currency\",\"arguments\":\"{}\"}}]}"
+      },
+      "assert": [
+        {
+          "type": "tool-call-f1",
+          "value": [
+            "find_flights",
+            "get_weather",
+            "book_hotel",
+            "find_taxi"
+          ],
+          "threshold": 0.75
+        }
+      ]
+    }
+  ]
+}
