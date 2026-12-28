@@ -13,9 +13,11 @@
 
 </div>
 
-## Reproduce a real evaluation failure
+## Reproduce failures in agent workflows
 
 [**Why did a score of 0.750 fail a 0.75 threshold?**](https://github.com/po-et/po-et/blob/main/notes/tool-call-f1.md) Two recorded tool lists each matched three names. The evaluator displayed identical scores and gave them opposite verdicts. [Replay both cases](https://github.com/po-et/po-et/blob/main/notes/tool-call-f1.json) with Promptfoo’s echo provider. No API key or model call needed.
+
+[**Why did a daily report fail after the CLI exited 0?**](https://github.com/po-et/po-et/blob/main/notes/quiet-day.md) Check how `gptme-util` handles an empty history and a quiet day. The [Python check](https://github.com/po-et/po-et/blob/main/notes/check-gptme-stats.py) uses synthetic logs and verifies the counts without calling a model.
 
 ## Fixes in released versions
 
