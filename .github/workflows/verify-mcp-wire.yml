@@ -1,0 +1,101 @@
+name: Verify pinned MCP Wire Check
+on:
+  push:
+    branches: ['verify/mcp-wire-check-verify1']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Prepare synthetic files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, os
+          def write(name, obj):
+              Path(name).write_text(json.dumps(obj))
+          def request(number, rid):
+              return {"jsonrpc":"2.0","id":rid,"method":"tools/call","params":{"name":"lookup","arguments":{"filter":[{"order_id":number}]}}}
+          first=request(9223372036854775807,1)
+          write("before.json", first)
+          write("initial args.json", first["params"]["arguments"])
+          write("after.json", request(9223372036854775807,"new"))
+          write("rounded.json", request(9223372036854776000,"new"))
+          Path("duplicate.json").write_text('{"x":1,"x":2}')
+          Path("schema-a.json").write_text('{"const":1e400}')
+          Path("schema-b.json").write_text('{"const":1e399}')
+          Path("outside.json").symlink_to(Path(os.environ['RUNNER_TEMP']))
+          PY
+      - id: aligned
+        uses: po-et/po-et/mcp-wire-check@2f90d9315c4a4f91eb5049751f32014f7b8328b3
+        with:
+          expected: 'before.json'
+          received: 'after.json'
+      - id: rounded
+        uses: po-et/po-et/mcp-wire-check@2f90d9315c4a4f91eb5049751f32014f7b8328b3
+        continue-on-error: true
+        with:
+          expected: 'before.json'
+          received: 'rounded.json'
+      - id: duplicate
+        uses: po-et/po-et/mcp-wire-check@2f90d9315c4a4f91eb5049751f32014f7b8328b3
+        continue-on-error: true
+        with:
+          expected: 'before.json'
+          received: 'duplicate.json'
+      - id: raw
+        uses: po-et/po-et/mcp-wire-check@2f90d9315c4a4f91eb5049751f32014f7b8328b3
+        with:
+          expected: 'initial args.json'
+          received: 'after.json'
+          mode: 'arguments'
+          tool: 'lookup'
+      - id: name
+        uses: po-et/po-et/mcp-wire-check@2f90d9315c4a4f91eb5049751f32014f7b8328b3
+        continue-on-error: true
+        with:
+          expected: 'initial args.json'
+          received: 'after.json'
+          mode: 'arguments'
+          tool: 'other'
+      - id: schema
+        uses: po-et/po-et/mcp-wire-check@2f90d9315c4a4f91eb5049751f32014f7b8328b3
+        continue-on-error: true
+        with:
+          expected: 'schema-a.json'
+          received: 'schema-b.json'
+          mode: 'json'
+      - id: blocked
+        uses: po-et/po-et/mcp-wire-check@2f90d9315c4a4f91eb5049751f32014f7b8328b3
+        continue-on-error: true
+        with:
+          expected: 'before.json'
+          received: 'outside.json'
+      - name: Verify real step outcomes and outputs
+        if: always()
+        shell: bash
+        env:
+          OUT_aligned: ${{ steps.aligned.outcome }}/${{ steps.aligned.outputs.result }}
+          OUT_rounded: ${{ steps.rounded.outcome }}/${{ steps.rounded.outputs.result }}
+          OUT_duplicate: ${{ steps.duplicate.outcome }}/${{ steps.duplicate.outputs.result }}
+          OUT_raw: ${{ steps.raw.outcome }}/${{ steps.raw.outputs.result }}
+          OUT_name: ${{ steps.name.outcome }}/${{ steps.name.outputs.result }}
+          OUT_schema: ${{ steps.schema.outcome }}/${{ steps.schema.outputs.result }}
+          OUT_blocked: ${{ steps.blocked.outcome }}/${{ steps.blocked.outputs.result }}
+        run: |
+          echo "aligned $OUT_aligned"
+          test "$OUT_aligned" = 'success/match'
+          echo "rounded $OUT_rounded"
+          test "$OUT_rounded" = 'failure/different'
+          echo "duplicate $OUT_duplicate"
+          test "$OUT_duplicate" = 'failure/invalid'
+          echo "raw $OUT_raw"
+          test "$OUT_raw" = 'success/match'
+          echo "name $OUT_name"
+          test "$OUT_name" = 'failure/different'
+          echo "schema $OUT_schema"
+          test "$OUT_schema" = 'failure/different'
+          echo "blocked $OUT_blocked"
+          test "$OUT_blocked" = 'failure/invalid'
