@@ -23,6 +23,10 @@ An agent requested order `9007199254740993`. A Go runtime sent `9007199254740992
 python3 -I mcp-wire-check.py --demo
 ```
 
+[**Run it in GitHub Actions**](https://github.com/po-et/po-et/blob/main/notes/mcp-wire-check.md#github-actions) · [See the regression cases](https://github.com/po-et/po-et/actions/runs/52555905324)
+
+把两份模拟请求放进 CI，检查 Agent 转发时有没有悄悄改掉订单号或工具名。
+
 ## Reproduce failures in agent workflows
 
 [**Why did a score of 0.750 fail a 0.75 threshold?**](https://github.com/po-et/po-et/blob/main/notes/tool-call-f1.md) Two recorded tool lists each matched three names. The evaluator displayed identical scores and gave them opposite verdicts. [Replay both cases](https://github.com/po-et/po-et/blob/main/notes/tool-call-f1.json) with Promptfoo’s echo provider. No API key or model call needed.

@@ -51,6 +51,38 @@ Use `-` for one input on stdin. In a shell pipeline, enable `pipefail` if your s
 
 Call mode checks the tool name and argument object. It requires a JSON-RPC 2.0 `tools/call` request with a string or integer ID. The ID, transport metadata and other request fields are excluded from comparison. Omitted arguments count as `{}`. Pointers in call mode are relative to the compared pair of fields, `name` and `arguments`. The check compares values. It does not validate every MCP field or compare raw bytes.
 
+## GitHub Actions
+
+Copy this job into a workflow under `jobs`. It uses synthetic data and needs no checkout, API keys or model. Change the second order ID to `9007199254740992` to see a failing check.
+
+把下面的任务放进工作流的 `jobs` 下即可试跑。接入自己的测试时，用测试程序写出的两份合成请求替换第一步。请把真实业务数据留在本地。
+
+```yaml
+  check-mcp:
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Prepare two synthetic requests
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"lookup","arguments":{"order_id":9007199254740993}}}' > before.json
+          printf '%s\n' '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"lookup","arguments":{"order_id":9007199254740993}}}' > after.json
+      - uses: po-et/po-et/mcp-wire-check@2f90d9315c4a4f91eb5049751f32014f7b8328b3
+        id: wire
+        with:
+          expected: before.json
+          received: after.json
+```
+
+For your own regression, have your test write two files relative to the workspace. Use Bash and Python 3 on the runner.
+
+- **Two MCP requests** — the default `calls` mode compares the tool name and arguments. The JSON-RPC request IDs can differ.
+- **Raw arguments and an MCP request** — add `mode: arguments` and `tool: lookup` under `with`. Use your original argument object as `expected`.
+- **Two schemas or other JSON documents** — add `mode: json` for a full value comparison.
+
+Only a match passes. A subsequent step with `if: always()` can read `steps.wire.outputs.result` to distinguish `match`, `different` and `invalid`. Keep secrets out of file names, tool names and fixtures. The runner can show inputs in logs, and differences include JSON paths.
+
+[See the tested workflow](https://github.com/po-et/po-et/blob/2a47030bc7a89b79028405d89f0dd5cc785fdc5e/.github/workflows/verify-mcp-wire.yml) and [its run](https://github.com/po-et/po-et/actions/runs/52555905324/job/162610140981) for examples of all three outcomes.
+
 ## Evidence behind the examples
 
 - **Runtime forwarding.** The order IDs come from a loopback HTTP reproduction for [CopilotKit #8977](https://github.com/CopilotKit/CopilotKit/pull/8977). Compare the [original request bodies](https://github.com/po-et/CopilotKit/actions/runs/52418236442/job/162147226817) with the [candidate results](https://github.com/po-et/CopilotKit/actions/runs/52420869477/job/162156191596). These were synthetic orders. The runtime fix is under review.
