@@ -1,0 +1,30 @@
+name: MCP Wire Check
+description: Compare tool calls or JSON without converting numeric IDs to binary floats.
+author: po-et
+inputs:
+  expected:
+    description: Path to the original JSON file, relative to the workspace.
+    required: true
+  received:
+    description: Path to the observed JSON file, relative to the workspace.
+    required: true
+  mode:
+    description: 'calls compares two tools/call requests, arguments compares arguments to a call, json compares full documents.'
+    default: calls
+  tool:
+    description: Expected tool name. Required only for arguments mode.
+outputs:
+  result:
+    description: 'match, different or invalid. Only match passes the step.'
+    value: ${{ steps.compare.outputs.result }}
+runs:
+  using: composite
+  steps:
+    - id: compare
+      shell: bash
+      env:
+        WIRE_EXPECTED: ${{ inputs.expected }}
+        WIRE_RECEIVED: ${{ inputs.received }}
+        WIRE_MODE: ${{ inputs.mode }}
+        WIRE_TOOL: ${{ inputs.tool }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/compare.py"
