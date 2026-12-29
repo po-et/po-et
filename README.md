@@ -13,6 +13,16 @@
 
 </div>
 
+## MCP Wire Check
+
+[**Check your own captures**](https://github.com/po-et/po-et/blob/main/notes/mcp-wire-check.md) · [Download the Python script](https://raw.githubusercontent.com/po-et/po-et/main/notes/mcp-wire-check.py)
+
+An agent requested order `9007199254740993`. A Go runtime sent `9007199254740992`. Compare raw arguments, MCP requests or tool schemas locally without rounding long IDs. No dependencies or model keys.
+
+```sh
+python3 -I mcp-wire-check.py --demo
+```
+
 ## Reproduce failures in agent workflows
 
 [**Why did a score of 0.750 fail a 0.75 threshold?**](https://github.com/po-et/po-et/blob/main/notes/tool-call-f1.md) Two recorded tool lists each matched three names. The evaluator displayed identical scores and gave them opposite verdicts. [Replay both cases](https://github.com/po-et/po-et/blob/main/notes/tool-call-f1.json) with Promptfoo’s echo provider. No API key or model call needed.
