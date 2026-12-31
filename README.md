@@ -13,19 +13,21 @@
 
 </div>
 
-## MCP Wire Check
+## MCP Wire Check · AG-UI → MCP
 
 [**Check your own captures**](https://github.com/po-et/po-et/blob/main/notes/mcp-wire-check.md) · [Download the Python script](https://raw.githubusercontent.com/po-et/po-et/main/notes/mcp-wire-check.py)
 
-An agent requested order `9007199254740993`. A Go runtime sent `9007199254740992`. Compare raw arguments, MCP requests or tool schemas locally without rounding long IDs. No dependencies or model keys.
+An agent requested order `9007199254740993`. A Go runtime sent `9007199254740992`. Compare a streamed AG-UI call with the request your MCP server received. The script joins the fragments locally and checks the tool name and arguments without rounding IDs. No dependencies or model keys.
 
 ```sh
 python3 -I mcp-wire-check.py --demo
 ```
 
+[**Try the split order ID example**](https://github.com/po-et/po-et/blob/main/notes/mcp-wire-check.md#compare-an-ag-ui-stream-with-an-mcp-request) · `python3 -I mcp-wire-check.py --ag-ui run.sse outgoing.json`
+
 [**Run it in GitHub Actions**](https://github.com/po-et/po-et/blob/main/notes/mcp-wire-check.md#github-actions) · [See the regression cases](https://github.com/po-et/po-et/actions/runs/52555905324)
 
-把两份模拟请求放进 CI，检查 Agent 转发时有没有悄悄改掉订单号或工具名。
+直接比对 Agent 事件流和 MCP 请求，自动拼接分片。也可以在 CI 里用两份模拟请求检查回归。
 
 ## Reproduce failures in agent workflows
 

@@ -3,6 +3,7 @@
 
 import argparse
 import json
+from io import StringIO
 import sys
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -37,7 +38,7 @@ def parse(data):
     )
 
 
-def read_json(path):
+def read_capture(path):
     if path == "-":
         data = sys.stdin.buffer.read(LIMIT + 1)
     else:
@@ -45,7 +46,7 @@ def read_json(path):
             data = stream.read(LIMIT + 1)
     if len(data) > LIMIT:
         raise InputError("input too large")
-    return parse(data)
+    return data
 
 
 def valid_id(value):
@@ -71,6 +72,77 @@ def call_fields(request):
     if not isinstance(arguments, dict):
         raise InputError("expected an argument object")
     return {"name": params["name"], "arguments": arguments}
+
+
+def sse_data(capture):
+    # Split only on SSE line endings. Unicode separators may occur in JSON.
+    text = capture.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+    fields = []
+    for record in StringIO(text):
+        line = record.removesuffix("\n")
+        if not line:
+            if fields:
+                yield "\n".join(fields)
+                fields = []
+            continue
+        field, _, value = line.partition(":")
+        if field == "data":
+            fields.append(value.removeprefix(" "))
+    if fields:
+        raise InputError("unterminated SSE event")
+
+
+def agent_call(capture, selected):
+    call_id = name = None
+    chunks = []
+    complete = False
+    done = False
+    for data in sse_data(capture):
+        if not data:
+            continue
+        if done:
+            raise InputError("data after end of stream")
+        if data == "[DONE]":
+            done = True
+            continue
+        event = parse(data.encode("utf-8"))
+        if not isinstance(event, dict) or not isinstance(event.get("type"), str):
+            raise InputError("expected an AG-UI event")
+        kind = event["type"]
+        if kind in ("RUN_STARTED", "RUN_FINISHED", "RUN_ERROR") and call_id is not None and not complete:
+            raise InputError("tool call crosses a run boundary")
+        if kind == "TOOL_CALL_CHUNK":
+            raise InputError("expand TOOL_CALL_CHUNK to START/ARGS/END first")
+        if kind not in ("TOOL_CALL_START", "TOOL_CALL_ARGS", "TOOL_CALL_END"):
+            continue
+        ident = event.get("toolCallId")
+        if not isinstance(ident, str) or not ident.strip():
+            raise InputError("missing toolCallId")
+        if selected is not None and ident != selected:
+            continue
+        if call_id is not None and ident != call_id:
+            raise InputError("multiple calls, choose one with --call-id")
+        if kind == "TOOL_CALL_START":
+            if call_id is not None:
+                raise InputError("repeated tool call ID")
+            call_id, name = ident, event.get("toolCallName")
+            if not isinstance(name, str) or not name.strip():
+                raise InputError("missing toolCallName")
+        elif call_id is None or complete:
+            raise InputError("out-of-order tool call event")
+        elif kind == "TOOL_CALL_ARGS":
+            if not isinstance(event.get("delta"), str):
+                raise InputError("expected an argument delta string")
+            chunks.append(event["delta"])
+        else:
+            complete = True
+    if not complete:
+        raise InputError("no complete matching tool call")
+    raw = "".join(chunks)
+    arguments = parse(raw.encode("utf-8")) if raw else {}
+    if not isinstance(arguments, dict):
+        raise InputError("expected an argument object")
+    return {"name": name, "arguments": arguments}
 
 
 def first_difference(left, right, path=()):
@@ -130,6 +202,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--demo", action="store_true", help="replay built-in examples")
+    mode.add_argument("--ag-ui", action="store_true", help="compare an AG-UI SSE capture to an MCP request")
+    parser.add_argument("--call-id", help="select one AG-UI toolCallId in a multi-call capture")
     mode.add_argument("--calls", action="store_true", help="compare two tools/call requests")
     mode.add_argument(
         "--tool", metavar="NAME", help="compare an argument object to a tools/call request"
@@ -138,9 +212,11 @@ def main():
         "--paths", action="store_true", help="show the first JSON Pointer (may expose keys)"
     )
     parser.add_argument(
-        "files", nargs="*", help="expected and received JSON files. Use - once for stdin"
+        "files", nargs="*", help="two captures, expected then received. Use - once for stdin"
     )
     args = parser.parse_args()
+    if args.call_id is not None and (not args.ag_ui or not args.call_id.strip()):
+        parser.error("--call-id requires --ag-ui and a nonempty ID")
     if args.demo:
         if args.files:
             parser.error("--demo takes no files")
@@ -152,7 +228,8 @@ def main():
         parser.error("--tool requires a nonempty name")
     side = "expected"
     try:
-        left = read_json(args.files[0])
+        data = read_capture(args.files[0])
+        left = agent_call(data, args.call_id) if args.ag_ui else parse(data)
         if args.calls:
             left = call_fields(left)
         elif args.tool is not None:
@@ -160,8 +237,8 @@ def main():
                 raise InputError("expected an argument object")
             left = {"name": args.tool, "arguments": left}
         side = "received"
-        right = read_json(args.files[1])
-        if args.calls or args.tool is not None:
+        right = parse(read_capture(args.files[1]))
+        if args.ag_ui or args.calls or args.tool is not None:
             right = call_fields(right)
         side = "comparison"
         diff = first_difference(left, right)
